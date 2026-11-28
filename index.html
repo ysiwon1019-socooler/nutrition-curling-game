@@ -896,7 +896,7 @@ function resolveThrow(){
   const t=teams[curIdx], z=zoneOf(curStone);
   switch(z){
     case 'out': toast('아웃! 카드를 얻지 못했어요 😢'); endTurn(); break;
-    case 'start': toast('너무 약했어요! 스타트 구역에 머물러서 카드가 없어요.'); endTurn(); break;
+    case 'start': retryThrow('너무 약했어요! 트럭이 출발하지 못했으니 다시 던져요 🚚'); break;
     case 'warn':
       openModal(`<span class="eyebrow warn">경고 구역</span>
         <h2>⚠️ 경고 구역에 멈췄어요!</h2>
@@ -905,9 +905,9 @@ function resolveThrow(){
       break;
     case 'safe':
       openModal(`<span class="eyebrow eco">안심 구역</span>
-        <h2>🌱 안심 구역에 멈췄어요!</h2>
-        <p>이번에는 카드를 얻지 못했어요. 점수에는 영향이 없으니 다음 트럭으로 다시 도전해요! 🚚</p>
-        <div class="actions"><button class="btn green" onclick="closeModal();endTurn()">확인</button></div>`);
+        <h2>🌱 안심 구역(카드 없음)에 멈췄어요!</h2>
+        <p>여기서는 카드를 얻을 수 없어요. 대신 이 트럭은 <b>사라지지 않아요</b>! 같은 팀이 <b>한 번 더</b> 던질 수 있어요. 🚚</p>
+        <div class="actions"><button class="btn green" onclick="retryThrow('🌱 카드 없음! 같은 팀이 다시 던져요.')">다시 던지기</button></div>`);
       break;
     case 'center':
       openCardPicker(`🎯 중앙 명중! <b>${t.name}</b>, 원하는 음식 카드를 골라요!`);
@@ -1137,6 +1137,18 @@ window.placeCard=function(c,slotId){
 
 /* ══════════════════ 턴 진행 ══════════════════ */
 // 모든 팀이 트럭을 다 던지면 게임이 끝나요. (식판을 완성한 팀도 남은 트럭을 계속 던져요)
+// 스타트 구역·안심 구역(카드 없음)에 멈춘 트럭은 소모되지 않고 같은 팀이 다시 던져요
+window.retryThrow=function(msg){
+  if(phase==='finished') return;
+  const i=stones.indexOf(curStone);
+  if(i>=0) stones.splice(i,1);        // 멈춰 있던 트럭은 치우고
+  teams[curIdx].stonesLeft++;         // 쓴 트럭 1대를 되돌려 주고
+  closeModal();
+  phase='aim'; spawnStone(); updateTurnUI();   // 같은 팀이 다시 발사
+  $('#turnMsg').textContent='다시 발사하세요! 이번엔 조금 더 세게 🚚';
+  if(msg) toast(msg);
+};
+
 function endTurn(){
   if(phase==='finished') return;
   let found=-1;
@@ -1244,7 +1256,7 @@ window.showRules=function(fromSetup){
         <li>⏱️ 퀴즈는 <b>7초 안에</b> 답을 골라야 해요. 시간이 지나면 오답으로 처리돼요!</li>
         <li>💪 <b>네 모서리</b>: 몸으로 하는 미션(가위바위보·스쿼트·런지·색깔 채소 말하기) — 성공하면 원하는 카드, 실패하면 <b>푸드마일리지 5점 이상인 랜덤 카드</b></li>
         <li>⚠️ <b>경고 구역</b>: 남은 카드 중 푸드마일리지가 가장 높은 카드를 받아요!</li>
-        <li>🌱 <b>안심 구역</b>(아래쪽 얇은 띠): 카드도 점수도 없어요. 다음 트럭으로 다시 도전!</li>
+        <li>🌱 <b>안심 구역(카드 없음)</b>이나 <b>스타트 구역</b>에 트럭이 그대로 멈추면, 그 트럭은 <b>사라지지 않고 같은 팀이 다시 던져요</b>! 트럭이 제대로 나갈 때까지 기회를 줘요 🚚</li>
       </ul>
       <h3>3. 카드 뒤집고 식판 완성하기</h3>
       <ul>
